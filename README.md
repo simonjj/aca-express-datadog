@@ -2,6 +2,29 @@
 
 This sample runs Flask under Gunicorn. Datadog's [`serverless-init`](https://docs.datadoghq.com/serverless/google_cloud_run/containers/in_container/python/) is the main container's entrypoint: it launches Gunicorn and forwards its stdout and stderr directly to Datadog when `DD_LOGS_ENABLED=true`. It is not an Azure Container Apps init container, sidecar, or Azure Monitor forwarding rule. Only the wrapper binary is copied into the Python image.
 
+## Required Image Modifications
+
+Keep your workload image as the base and copy only `/datadog-init` from the Datadog image. Set the wrapper as the main container's entrypoint in exec (JSON array) form. In an explicit `CMD`, put the full command your image used to run, including any original entrypoint script and default arguments.
+
+```dockerfile
+FROM datadog/serverless-init:1 AS datadog
+FROM your-workload-image:tag
+
+COPY --from=datadog /datadog-init /usr/local/bin/datadog-init
+ENTRYPOINT ["/usr/local/bin/datadog-init"]
+CMD ["/usr/local/bin/workload-entrypoint", "my-server", "--port", "8000"]
+```
+
+Replace the example `CMD` with your own startup command. If the original `ENTRYPOINT` ran a bootstrap script, keep that script and its arguments so initialization still happens; don't skip straight to the server binary. If the original image used only `CMD`, restate that command in full. Setting a new `ENTRYPOINT` clears an inherited `CMD`, so don't rely on the base image's defaults. See the [sample Dockerfile](src/Dockerfile) for the Gunicorn version.
+
+Set these environment variables on the ACA Express container at runtime:
+
+- `DD_LOGS_ENABLED=true` to enable log forwarding.
+- `DD_API_KEY` from a Container Apps secret via `secretRef`. Don't bake the key into the image.
+- `DD_SITE` to the site for your Datadog account (for example, `datadoghq.com` for US1).
+
+Use a Linux base and target architecture compatible with the Datadog binary; this pattern isn't suitable for every image. Don't bake device nodes into an Express image. No application code changes are needed if the workload already logs to stdout and stderr. This setup doesn't collect logs written only to files.
+
 ## Deploy
 
 You need Azure Developer CLI (`azd` 1.35.0-beta.1 or later) and an Azure subscription with Express access in your target region. The [image workflow](.github/workflows/image.yml) builds a Linux AMD64 image. This sample uses a public image because private registry image imports failed in the Express test deployment. If you rebuild in a fork, make the new package public before deploying. For reproducible deployments, replace `main` below with the image's commit tag or use its digest.
