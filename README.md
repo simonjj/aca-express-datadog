@@ -2,6 +2,12 @@
 
 This sample runs Flask under Gunicorn. Datadog's [`serverless-init`](https://docs.datadoghq.com/serverless/google_cloud_run/containers/in_container/python/) is the main container's entrypoint: it launches Gunicorn and forwards its stdout and stderr directly to Datadog when `DD_LOGS_ENABLED=true`. It is not an Azure Container Apps init container, sidecar, or Azure Monitor forwarding rule. Only the wrapper binary is copied into the Python image.
 
+## Verified in Datadog Log Explorer
+
+Datadog indexed two records from the same ACA Express request: one from stdout and one from stderr.
+
+![Datadog Log Explorer showing two log records for the same probe ID: stdout and stderr](docs/datadog-log-explorer.png)
+
 ## Required Image Modifications
 
 Keep your workload image as the base and copy only `/datadog-init` from the Datadog image. Set the wrapper as the main container's entrypoint in exec (JSON array) form. In an explicit `CMD`, put the full command your image used to run, including any original entrypoint script and default arguments.
