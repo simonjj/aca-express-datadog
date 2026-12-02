@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://aka.ms/azure-dev/azure.yaml.json
+name: aca-express-datadog
+services:
+  web:
+    host: containerapp
+    image: ${WEB_IMAGE}
+    docker:
+      imagePassthrough: true
