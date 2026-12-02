@@ -47,3 +47,5 @@ service:aca-express-datadog "aca_probe_stderr_<id>"
 ```
 
 Both records must appear in Datadog to verify delivery. An HTTP 200 or the presence of the markers in Azure console logs verifies the workload emitted the records, not that Datadog received them. The public probe generates two synthetic messages; it does not log caller-supplied content. Remove the probe endpoint before adapting the sample for production.
+
+The no-key smoke test in South Central US confirmed `Express`, HTTP 200 from Gunicorn, HTTP 204 from `/ready`, and a test ID from `/log-test`. A local Flask test verified the distinct stdout and stderr markers. Azure's live console-log endpoint returned HTTP 404 in this deployment, and Datadog receipt was not tested without a key.
